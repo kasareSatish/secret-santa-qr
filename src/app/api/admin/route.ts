@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "santa2024";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "8n4SxMhsG5jPmXcV";
 
 export async function POST(request: NextRequest) {
   try {
