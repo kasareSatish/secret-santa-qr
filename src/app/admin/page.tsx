@@ -73,6 +73,14 @@ export default function AdminPage() {
   };
 
   const handleClearScans = async () => { if (!confirm("Reset all assignments?")) return; await fetch("/api/scan", { method: "DELETE" }); fetchData(); };
+  const handleResetMatch = async (email: string) => {
+    if (!confirm(`Reset match for ${email}? They will be able to scan again.`)) return;
+    setAddError(""); setAddSuccess("");
+    const res = await fetch(`/api/scan?email=${encodeURIComponent(email)}`, { method: "DELETE" });
+    const data = await res.json();
+    if (res.ok) setAddSuccess(data.message); else setAddError(data.message || "Failed to reset");
+    fetchData();
+  };
   const handleClearEmails = async () => { if (!confirm("Clear all emails?")) return; await fetch("/api/participants?type=emails", { method: "DELETE" }); fetchData(); };
   const handleClearSantas = async () => { if (!confirm("Clear all santa names?")) return; await fetch("/api/participants?type=santas", { method: "DELETE" }); fetchData(); };
   const handleLogout = () => { setIsLoggedIn(false); sessionStorage.removeItem("adminLoggedIn"); setPassword(""); };
@@ -162,7 +170,7 @@ export default function AdminPage() {
             <button onClick={handleClearScans} className="px-3 py-1 bg-orange-600/50 hover:bg-orange-600 rounded text-white text-sm">Reset All</button>
           </div>
           <div className="max-h-60 overflow-y-auto space-y-2">
-            {!progress?.matches?.length ? <p className="text-gray-500">No matches yet</p> : progress.matches.map((m, i) => <div key={i} className="bg-white/5 rounded p-3 flex justify-between"><div><span className="text-white">{m.email}</span><span className="text-gray-500 mx-2">&#8594;</span><span className="text-yellow-400">{m.santaMatch}</span></div><span className="text-gray-500 text-xs">{new Date(m.scannedAt).toLocaleString()}</span></div>)}
+            {!progress?.matches?.length ? <p className="text-gray-500">No matches yet</p> : progress.matches.map((m, i) => <div key={i} className="bg-white/5 rounded p-3 flex justify-between"><div><span className="text-white">{m.email}</span><span className="text-gray-500 mx-2">&#8594;</span><span className="text-yellow-400">{m.santaMatch}</span></div><div className="flex items-center gap-3"><span className="text-gray-500 text-xs">{new Date(m.scannedAt).toLocaleString()}</span><button onClick={() => handleResetMatch(m.email)} className="px-2 py-1 bg-orange-600/50 hover:bg-orange-600 rounded text-white text-xs">Reset</button></div></div>)}
           </div>
         </div>
         <div className="text-center mt-8"><a href="/" className="text-gray-400">Back to Home</a></div>

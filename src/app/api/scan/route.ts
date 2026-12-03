@@ -78,10 +78,27 @@ export async function GET() {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request: NextRequest) {
   try {
     const client = await clientPromise;
     const db = client.db("secret-santa");
+
+    // Reset a single person's match so they can scan again
+    const emailParam = new URL(request.url).searchParams.get("email");
+    if (emailParam) {
+      const normalizedEmail = emailParam.trim().toLowerCase();
+      const scan = await db.collection("scans").findOne({ email: normalizedEmail });
+      if (!scan) {
+        return NextResponse.json({ error: "not_found", message: "No match found for this email" }, { status: 404 });
+      }
+      await db.collection("santa_names").updateOne(
+        { assignedTo: normalizedEmail },
+        { $set: { assigned: false }, $unset: { assignedTo: "", assignedAt: "" } }
+      );
+      await db.collection("scans").deleteOne({ _id: scan._id });
+      return NextResponse.json({ success: true, message: `Match reset for ${normalizedEmail}` });
+    }
+
     await db.collection("scans").deleteMany({});
     await db.collection("santa_names").updateMany({}, { $set: { assigned: false }, $unset: { assignedTo: "", assignedAt: "" } });
     return NextResponse.json({ success: true, message: "Scan data cleared and santa assignments reset!" });
